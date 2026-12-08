@@ -15,3 +15,4 @@ CREATE TABLE IF NOT EXISTS expenses (
     INDEX idx_expenses_date (expense_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 -- Positive amounts must also be validated in Python for older MAMP MySQL versions.
+

@@ -1,0 +1,7 @@
+# Copy to database.yaml and use the values shown in your MAMP settings.
+database:
+  host: "127.0.0.1"
+  port: 8889
+  user: "root"
+  password: "root"
+  name: "expense_tracker"

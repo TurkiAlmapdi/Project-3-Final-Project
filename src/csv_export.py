@@ -20,3 +20,4 @@ def export_csv(records, filename=None):
             line = ",".join(fields)
             file.write(line + "\r\n")
     print("CSV exported.")
+

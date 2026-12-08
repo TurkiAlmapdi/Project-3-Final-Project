@@ -24,3 +24,4 @@ if __name__ == "__main__":
     else:
         from interface import run
         run()
+
