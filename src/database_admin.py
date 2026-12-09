@@ -1,8 +1,8 @@
-"""Create/drop the configured database; expense CRUD is a later milestone."""
+"""Create or drop the database named in the YAML file."""
 import argparse
 from pathlib import Path
 import pymysql
-from config import DatabaseSettings, DEFAULT_CONFIG
+from storage import DatabaseSettings, DEFAULT_CONFIG
 
 
 def main():

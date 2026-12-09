@@ -4,11 +4,8 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-from csv_export import export_csv
-from filters import select_expenses
-from money import format_cents, read_cents
-from storage import load_expenses, save_expenses
-from validation import check_records
+from expenses import format_cents, make_expense, select_expenses
+from storage import export_csv, load_expenses, save_expenses
 
 
 class ExpenseWindow:
@@ -20,37 +17,24 @@ class ExpenseWindow:
         self.changed = False
         self.filename = None
         self.root.title("Expense Tracker")
-        self.root.geometry("1060x720")
-        self.root.minsize(900, 640)
-        self.root.configure(bg="#f3f5f8")
+        self.root.geometry("880x620")
+        self.root.minsize(800, 520)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
-        self.style = ttk.Style(root)
-        self.style.theme_use("clam")
-        self.style.configure("TFrame", background="#f3f5f8")
-        self.style.configure("TLabel", background="#f3f5f8", font=("Segoe UI", 10))
-        self.style.configure("Title.TLabel", font=("Segoe UI", 24, "bold"))
-        self.style.configure("Total.TLabel", font=("Segoe UI", 17, "bold"), foreground="#174ea6")
-        self.style.configure("TButton", font=("Segoe UI", 10), padding=8)
-        self.style.configure("Accent.TButton", background="#174ea6", foreground="white")
-        self.style.map("Accent.TButton", background=[("active", "#123e84")])
-        self.style.configure("Treeview", font=("Segoe UI", 10), rowheight=30)
-        self.style.configure("Treeview.Heading", font=("Segoe UI", 10, "bold"), padding=8)
         self.build_window()
         self.refresh()
 
     def labeled_entry(self, parent, label, column, value="", width=18):
         ttk.Label(parent, text=label).grid(row=0, column=column, sticky="w", pady=(0, 5))
         variable = tk.StringVar(self.root, value=value)
-        entry = ttk.Entry(parent, textvariable=variable, width=width, font=("Segoe UI", 11))
+        entry = ttk.Entry(parent, textvariable=variable, width=width)
         entry.grid(row=1, column=column, sticky="ew", padx=(0, 12), ipady=5)
         parent.columnconfigure(column, weight=1)
         return variable
 
     def build_window(self):
-        page = ttk.Frame(self.root, padding=24)
+        page = ttk.Frame(self.root, padding=12)
         page.pack(fill="both", expand=True)
-        ttk.Label(page, text="Expense Tracker", style="Title.TLabel").pack(anchor="w")
-        ttk.Label(page, text="Record your spending. Find an expense. Keep a copy.").pack(anchor="w", pady=(4, 18))
+        ttk.Label(page, text="Expense Tracker").pack(anchor="w")
 
         toolbar = ttk.Frame(page)
         toolbar.pack(fill="x", pady=(0, 18))
@@ -67,7 +51,7 @@ class ExpenseWindow:
         self.category = self.labeled_entry(form, "Category", 1)
         self.description = self.labeled_entry(form, "Description", 2, width=28)
         self.amount = self.labeled_entry(form, "Amount", 3, width=12)
-        ttk.Button(form, text="Add expense", style="Accent.TButton", command=self.add).grid(row=1, column=4)
+        ttk.Button(form, text="Add expense", command=self.add).grid(row=1, column=4)
 
         ttk.Separator(page).pack(fill="x", pady=20)
         ttk.Label(page, text="FILTER EXPENSES", font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(0, 8))
@@ -97,7 +81,7 @@ class ExpenseWindow:
         self.count_text = tk.StringVar(self.root)
         self.total_text = tk.StringVar(self.root)
         ttk.Label(footer, textvariable=self.count_text).pack(side="left")
-        ttk.Label(footer, textvariable=self.total_text, style="Total.TLabel").pack(side="right")
+        ttk.Label(footer, textvariable=self.total_text).pack(side="right")
         self.status = tk.StringVar(self.root, value="Add your first expense or open a saved JSON file.")
         ttk.Label(page, textvariable=self.status, wraplength=950).pack(anchor="w", pady=(10, 0))
 
@@ -114,9 +98,9 @@ class ExpenseWindow:
 
     def add(self):
         try:
-            record = [self.day.get().strip(), self.category.get().strip(),
-                      self.description.get().strip(), read_cents(self.amount.get())]
-            check_records([record])
+            record = make_expense(
+                self.day.get(), self.category.get(), self.description.get(), self.amount.get()
+            )
         except ValueError as error:
             messagebox.showerror("Check expense details", str(error), parent=self.root)
             return
@@ -210,4 +194,3 @@ def run():
     root = tk.Tk()
     ExpenseWindow(root)
     root.mainloop()
-
