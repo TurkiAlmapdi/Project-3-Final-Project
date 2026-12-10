@@ -2,5 +2,7 @@
 __pycache__/
 *.py[cod]
 config/database.yaml
-data/*
-!data/.gitkeep
+.env
+data/
+expenses.json
+expenses.csv
