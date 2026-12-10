@@ -40,7 +40,13 @@ class ExpenseWindow:
         toolbar.pack(fill="x", pady=(0, 18))
         ttk.Button(toolbar, text="Open JSON", command=self.open_file).pack(side="left", padx=(0, 8))
         ttk.Button(toolbar, text="Open MySQL", command=self.open_database).pack(side="left", padx=(0, 8))
-        ttk.Button(toolbar, text="Save JSON", command=self.save_file).pack(side="left", padx=(0, 8))
+        save_button = ttk.Menubutton(toolbar, text="Save")
+        save_options = tk.Menu(save_button, tearoff=False)
+        save_options.add_command(label="JSON file", command=self.save_file)
+        save_options.add_command(label="MySQL", command=self.save_database)
+        save_options.add_command(label="Both", command=lambda: self.save_database(both=True))
+        save_button.configure(menu=save_options)
+        save_button.pack(side="left", padx=(0, 8))
         ttk.Button(toolbar, text="Export shown rows to CSV", command=self.export_file).pack(side="left")
         self.file_text = tk.StringVar(self.root, value="New expense list")
         ttk.Label(toolbar, textvariable=self.file_text).pack(side="right")
@@ -110,7 +116,7 @@ class ExpenseWindow:
         self.description.set("")
         self.amount.set("")
         self.refresh()
-        self.status.set("Expense added. Save JSON to keep your changes. Active filters may hide this row.")
+        self.status.set("Expense added. Use Save to keep your changes. Active filters may hide this row.")
 
     def apply_filters(self):
         requested = (self.start.get(), self.end.get(), self.filter_category.get())
@@ -146,10 +152,35 @@ class ExpenseWindow:
         self.status.set("All expenses saved to " + filename)
         return True
 
+    def save_database(self, both=False):
+        confirmed = messagebox.askyesno(
+            "Replace saved expenses?",
+            "Replace all saved MySQL expenses with the current list, even if it is empty?",
+            parent=self.root,
+        )
+        if not confirmed:
+            return False
+        if both and not self.save_file():
+            return False
+        try:
+            database_service().save(self.records)
+        except (OSError, ValueError, DatabaseError) as error:
+            note = f"JSON was saved. MySQL save could not be confirmed: {error}" if both else str(error)
+            self.status.set(note)
+            messagebox.showerror("Could not save to MySQL", note, parent=self.root)
+            return False
+
+        self.changed = False
+        if not both:
+            self.filename = "MySQL"
+        self.refresh()
+        self.status.set("Saved to JSON and MySQL." if both else "Saved to MySQL.")
+        return True
+
     def confirm_changes(self):
         if not self.changed:
             return True
-        answer = messagebox.askyesnocancel("Unsaved changes", "Save your expenses before continuing?", parent=self.root)
+        answer = messagebox.askyesnocancel("Unsaved changes", "Save a JSON copy before continuing?", parent=self.root)
         if answer is None:
             return False
         if answer:
@@ -198,7 +229,7 @@ class ExpenseWindow:
         except (OSError, ValueError) as error:
             messagebox.showerror("Could not export", str(error), parent=self.root)
             return
-        self.status.set(f"Exported {len(self.visible_records)} shown expenses to {filename}. Save JSON to keep all records.")
+        self.status.set(f"Exported {len(self.visible_records)} shown expenses to {filename}. Use Save to keep all records.")
 
     def close(self):
         if self.confirm_changes():
