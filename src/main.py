@@ -33,18 +33,55 @@ def filter_expenses(records):
     print_expenses(select_expenses(records, start, end, category))
 
 
-def save_menu(records):
-    print("Save to: 1 JSON file, 2 MySQL database")
+def choose_storage(prompt, include_both=False):
+    options = "1 JSON file, 2 MySQL database"
+    if include_both:
+        options += ", 3 Both"
+    print(f"{prompt}: {options}")
     choice = input("Choose a number or press Enter to cancel: ").strip()
-    if choice == "1":
+    if choice in ("1", "2") or (include_both and choice == "3"):
+        return choice
+    if choice:
+        print("Choose one of the listed options.")
+    return ""
+
+
+def confirm(prompt):
+    return input(prompt + " y/n: ").strip().lower() == "y"
+
+
+def save_menu(records):
+    destination = choose_storage("Save to", include_both=True)
+    if destination == "1":
         save_expenses(records)
-    elif choice == "2":
-        answer = input("Replace all saved database expenses? y/n: ").strip().lower()
-        if answer == "y":
-            database_service().save(records)
-            print("Expenses saved to MySQL.")
-    elif choice:
-        print("Choose 1 or 2.")
+        return
+    if not destination:
+        return
+    if not confirm("Replace ALL database expenses with the current list (even if empty)?"):
+        return
+
+    if destination == "3" and not save_expenses(records):
+        return
+
+    try:
+        database_service().save(records)
+    except (DatabaseError, OSError, ValueError) as error:
+        if destination == "3":
+            print(f"JSON was saved. MySQL save could not be confirmed: {error}")
+            return
+        raise
+    print("Expenses saved to MySQL.")
+
+
+def load_menu(records):
+    source = choose_storage("Load from")
+    if source == "1":
+        return load_expenses(records)
+    if source == "2" and confirm("Replace the current list? Unsaved changes will be lost."):
+        loaded = database_service().load()
+        print("Expenses loaded from MySQL.")
+        return loaded
+    return records
 
 
 def main():
@@ -65,7 +102,7 @@ def main():
             elif choice == "4":
                 save_menu(records)
             elif choice == "5":
-                records = load_expenses(records)
+                records = load_menu(records)
             elif choice == "6":
                 export_csv(records)
             else:

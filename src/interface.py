@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from expenses import format_cents, make_expense, select_expenses
-from storage import export_csv, load_expenses, save_expenses
+from storage import DatabaseError, database_service, export_csv, load_expenses, save_expenses
 
 
 class ExpenseWindow:
@@ -39,6 +39,7 @@ class ExpenseWindow:
         toolbar = ttk.Frame(page)
         toolbar.pack(fill="x", pady=(0, 18))
         ttk.Button(toolbar, text="Open JSON", command=self.open_file).pack(side="left", padx=(0, 8))
+        ttk.Button(toolbar, text="Open MySQL", command=self.open_database).pack(side="left", padx=(0, 8))
         ttk.Button(toolbar, text="Save JSON", command=self.save_file).pack(side="left", padx=(0, 8))
         ttk.Button(toolbar, text="Export shown rows to CSV", command=self.export_file).pack(side="left")
         self.file_text = tk.StringVar(self.root, value="New expense list")
@@ -172,6 +173,20 @@ class ExpenseWindow:
         self.changed = False
         self.clear_filters()
         self.status.set("Opened " + filename)
+
+    def open_database(self):
+        try:
+            loaded = database_service().load()
+        except (OSError, ValueError, DatabaseError) as error:
+            messagebox.showerror("Could not open MySQL", str(error), parent=self.root)
+            return
+        if not self.confirm_changes():
+            return
+        self.records = loaded
+        self.filename = "MySQL"
+        self.changed = False
+        self.clear_filters()
+        self.status.set("Opened expenses from MySQL.")
 
     def export_file(self):
         filename = filedialog.asksaveasfilename(parent=self.root, title="Export shown expenses",

@@ -61,7 +61,22 @@ class MySqlExpenseRepository(ExpenseRepository):
             ) from error
 
     def load(self):
-        raise NotImplementedError("MySQL loading is planned for the next checkpoint.")
+        connection = self._open()
+        import pymysql
+
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT e.expense_date, c.name, e.description, e.amount_cents "
+                    "FROM expenses e JOIN categories c ON e.category_id = c.category_id "
+                    "ORDER BY e.expense_id"
+                )
+                return [[day.isoformat(), category, description, cents]
+                        for day, category, description, cents in cursor.fetchall()]
+        except pymysql.MySQLError as error:
+            raise DatabaseError("Could not load MySQL expenses. Check the database tables.") from error
+        finally:
+            connection.close()
 
     def save(self, records):
         check_mysql_records(records)
@@ -180,7 +195,9 @@ def load_expenses(current, filename=None):
     if filename is None:
         if input("Replace current expenses? Save first. y/n: ") != "y":
             return current
-        filename = input("JSON filename to open: ").strip()
+        filename = input("JSON filename to open (blank to cancel): ").strip()
+        if not filename:
+            return current
     records = ExpenseService(JsonExpenseRepository(filename)).load()
     print("Expenses loaded.")
     return records
